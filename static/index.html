@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雾城档案 · AI NPC互动解谜游戏</title>
+<style>
+body{margin:0;background:#101522;color:#e8eef7;font-family:Segoe UI,Microsoft YaHei,sans-serif}main{max-width:1100px;margin:auto;padding:24px}.hero{background:linear-gradient(135deg,#233b5e,#182033);padding:24px;border-radius:18px;box-shadow:0 8px 30px #0005}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-top:18px}.card{background:#182133;border:1px solid #31435f;border-radius:16px;padding:18px}.map{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.place{padding:24px 12px;border:1px solid #46617e;background:#20314a;border-radius:12px;color:white;cursor:pointer}.place:hover,.place.active{background:#31577c}.clues span{display:inline-block;background:#2b6b62;padding:6px 10px;border-radius:18px;margin:4px;font-size:13px}.log{height:260px;overflow:auto;background:#0f1522;padding:12px;border-radius:10px;line-height:1.65}.npc{color:#8bd5ff}.player{color:#f4c67a}input{width:calc(100% - 100px);padding:12px;border-radius:8px;border:1px solid #46617e;background:#0f1522;color:white}button{padding:12px 18px;border:0;border-radius:8px;background:#e4a84f;color:#172033;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}.status{font-size:13px;color:#a9bad0}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<section class="hero"><h1>雾城档案</h1><p>AI NPC互动解谜游戏 · 第一章：午夜停钟</p><div class="status" id="status">任务：查明雾城钟声停止的原因</div></section>
+<div class="grid"><section class="card"><h2>探索地图</h2><div class="map" id="map"></div><h2>已获得线索</h2><div class="clues" id="clues">暂无线索</div></section>
+<section class="card"><h2>和 NPC 对话</h2><div class="log" id="log"><div class="npc">守夜人：午夜的钟声停了，雾城的记忆也跟着消失。</div></div><p><input id="message" placeholder="询问守夜人，例如：我该去哪里？"><button id="send">发送</button></p><button id="reset">重新开始</button></section></div>
+</main><script>
+const places=[['旧车站','车站广播里藏着一段被删除的录音。','旧车站录音'],['钟表店','柜台下面有一把刻着雾钟图案的钥匙。','钟表店钥匙'],['雾钟塔','塔门紧闭，锁孔正好和某件物品匹配。','雾钟塔门锁'],['河堤','雾气从河面涌来，暂时没有发现。',null],['档案馆','旧报纸记录了停钟当晚的异常。','停钟报纸'],['广场','人群都在重复同一句话。',null]];
+let state={clues:[],visited:[]}; const $=id=>document.getElementById(id);
+function render(){ $('map').innerHTML=places.map((p,i)=>`<button class="place ${state.visited.includes(p[0])?'active':''}" onclick="visit(${i})">${p[0]}<br><small>${state.visited.includes(p[0])?'已调查':'调查地点'}</small></button>`).join(''); $('clues').innerHTML=state.clues.length?state.clues.map(x=>`<span>${x}</span>`).join(''):'暂无线索'; if(state.clues.includes('钟表店钥匙')&&state.clues.includes('旧车站录音')) $('status').textContent='任务：前往雾钟塔，揭开午夜停钟的真相';}
+function add(who,text){$('log').innerHTML+=`<div class="${who==='你'?'player':'npc'}">${who}：${text}</div>`;$('log').scrollTop=$('log').scrollHeight;}
+function visit(i){const p=places[i];if(!state.visited.includes(p[0]))state.visited.push(p[0]);if(p[2]&&!state.clues.includes(p[2])){state.clues.push(p[2]);add('守夜人',`你在${p[0]}找到线索：${p[2]}。`);}else add('守夜人',p[1]);if(p[0]==='雾钟塔'&&state.clues.includes('钟表店钥匙')&&state.clues.includes('旧车站录音'))add('守夜人','钥匙转动，钟塔恢复了声音。你选择保留真相，雾城迎来黎明。');render();}
+async function send(){const input=$('message'),msg=input.value.trim();if(!msg)return;input.value='';add('你',msg);$('send').disabled=true;try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,state})});const d=await r.json();add('守夜人',d.reply||'雾气太浓，我没有听清。');}catch(e){add('守夜人','连接本地模型失败，请继续探索地图。');}$('send').disabled=false;}
+$('send').onclick=send;$('message').onkeydown=e=>{if(e.key==='Enter')send()};$('reset').onclick=()=>{state={clues:[],visited:[]};$('log').innerHTML='<div class="npc">守夜人：午夜的钟声停了，雾城的记忆也跟着消失。</div>';render()};render();
+</script></body></html>
