@@ -13,7 +13,7 @@ SYSTEM = (
 )
 
 def ask_ollama(message: str, state: dict) -> str:
-    prompt = f"{SYSTEM}\n当前线索：{state.get('clues', [])}\n玩家：{message}\nNPC："
+    prompt = f"{SYSTEM}\n当前 NPC：{state.get('npc', '守夜人顾川')}\n当前线索：{state.get('clues', [])}\n玩家：{message}\nNPC："
     payload = json.dumps({"model": "deepseek-r1:1.5b", "prompt": prompt, "stream": False}).encode()
     req = urllib.request.Request(OLLAMA_URL, data=payload, headers={"Content-Type": "application/json"})
     try:
@@ -30,6 +30,9 @@ def ask_ollama(message: str, state: dict) -> str:
 
 def fallback_reply(message: str, state: dict) -> str:
     clues = set(state.get("clues", []))
+    npc = state.get("npc", "守夜人顾川")
+    if "雾潮计划档案" in clues:
+        return f"{npc}：你已经拼出雾潮计划。现在的选择会决定这座城记住什么。"
     if "钟表店钥匙" in clues and "旧车站录音" in clues:
         return "你已经掌握两条关键线索。去雾钟塔，把钥匙插入塔门，真相会出现。"
     if "钟表店钥匙" in clues:
